@@ -42,6 +42,31 @@ git switch feature/frontend  # или feature/backend / feature/analysis
 git pull origin main
 ```
 
+## Запуск бэкенда
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+set -a
+source .env
+set +a
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Переменные из `.env` нужно экспортировать в окружение перед запуском либо настроить через используемую среду разработки. Команды `set -a`, `source .env`, `set +a` выполняют это для текущего сеанса shell. По умолчанию приложение использует локальную SQLite-базу `db.sqlite3`.
+
+API доступен с префиксом `/api/`. Зафиксированный контракт для интеграции с фронтендом находится в [`docs/api.md`](docs/api.md).
+
+Запуск автоматических тестов:
+
+```bash
+python manage.py test
+```
+
 После изменения файлов:
 
 ```bash
