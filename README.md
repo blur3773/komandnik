@@ -75,16 +75,8 @@ git commit -m "Краткое описание изменения"
 git push -u origin <имя-ветки>
 ```
 
-## Предпросмотр frontend
+## Frontend и API
 
-Сейчас frontend работает без backend на тестовых данных. Чтобы открыть его локально:
+Главная страница `/` отдаётся Django. Frontend использует те же сессии и CSRF-токен, что и API: вход, регистрация, создание проекта, добавление участника, создание задач и смена их статусов выполняются через сервер.
 
-```bash
-cd komandnik
-python3 -m http.server 4173
-```
-
-После запуска откройте в браузере `http://127.0.0.1:4173`.
-
-Исходники интерфейса находятся в `index.html`, `static/css/styles.css` и `static/js/app.js`.
-Формат будущих серверных данных описан в `docs/frontend-api-contract.md`.
+После запуска `python manage.py runserver` откройте `http://127.0.0.1:8000/`. Исходники интерфейса находятся в `templates/index.html`, `static/css/styles.css` и `static/js/app.js`. Актуальный контракт API находится в [`docs/api.md`](docs/api.md).
