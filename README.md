@@ -42,6 +42,31 @@ git switch feature/frontend  # или feature/backend / feature/analysis
 git pull origin main
 ```
 
+## Запуск бэкенда
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+set -a
+source .env
+set +a
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Переменные из `.env` нужно экспортировать в окружение перед запуском либо настроить через используемую среду разработки. Команды `set -a`, `source .env`, `set +a` выполняют это для текущего сеанса shell. По умолчанию приложение использует локальную SQLite-базу `db.sqlite3`.
+
+API доступен с префиксом `/api/`. Зафиксированный контракт для интеграции с фронтендом находится в [`docs/api.md`](docs/api.md).
+
+Запуск автоматических тестов:
+
+```bash
+python manage.py test
+```
+
 После изменения файлов:
 
 ```bash
@@ -49,3 +74,9 @@ git add <файлы>
 git commit -m "Краткое описание изменения"
 git push -u origin <имя-ветки>
 ```
+
+## Frontend и API
+
+Главная страница `/` отдаётся Django. Frontend использует те же сессии и CSRF-токен, что и API: вход, регистрация, создание проекта, добавление участника, создание задач и смена их статусов выполняются через сервер.
+
+После запуска `python manage.py runserver` откройте `http://127.0.0.1:8000/`. Исходники интерфейса находятся в `templates/index.html`, `static/css/styles.css` и `static/js/app.js`. Актуальный контракт API находится в [`docs/api.md`](docs/api.md).

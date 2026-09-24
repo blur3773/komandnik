@@ -1,0 +1,236 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Командник — интерфейс управления задачами студенческого проекта"
+    />
+    <title>Командник — Практическая работа 2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Навигация">
+        <a class="brand" href="#dashboard" aria-label="Командник, главная">
+          <span class="brand-mark" aria-hidden="true">К</span>
+          <span>Командник</span>
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Разделы приложения">
+          <button class="nav-item active" type="button" data-nav-action="overview">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
+            Обзор
+          </button>
+          <button class="nav-item" type="button" data-nav-action="projects">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/></svg>
+            Мои проекты
+          </button>
+          <button class="nav-item" type="button" data-nav-action="tasks">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+            Мои задачи
+            <span class="nav-count" id="my-tasks-count">3</span>
+          </button>
+          <button class="nav-item" type="button" data-nav-action="members">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-9a4 4 0 1 0 0-8m-3 0a4 4 0 0 0-4 4 4 4 0 0 0 4 4Z"/></svg>
+            Участники
+          </button>
+        </nav>
+
+        <div class="sidebar-projects">
+          <div class="section-label">ТЕКУЩИЙ ПРОЕКТ</div>
+          <div id="project-list"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="help-link" type="button" id="help-button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 1-1.5 1.4-1.5 2.5M12 16h.01"/></svg>
+            Помощь
+          </button>
+          <div class="profile">
+            <span class="avatar avatar-violet" id="sidebar-user-avatar">?</span>
+            <div>
+              <strong id="sidebar-user-name">Загрузка</strong>
+              <span id="sidebar-user-role">Пользователь</span>
+            </div>
+            <button class="more-button" type="button" id="profile-menu-button" aria-label="Меню профиля">•••</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content" id="dashboard">
+        <header class="topbar">
+          <button class="mobile-menu" type="button" aria-label="Открыть навигацию">☰</button>
+          <div class="breadcrumbs"><span>Мои проекты</span><span>/</span><strong>Практическая работа 2</strong></div>
+          <div class="top-actions">
+            <button class="icon-button" type="button" aria-label="Уведомления">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+              <span class="notification-dot"></span>
+            </button>
+            <button class="avatar avatar-violet" type="button" id="topbar-user-avatar" aria-label="Профиль">?</button>
+          </div>
+        </header>
+
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">ПРОЕКТ</p>
+            <h1 id="project-name">Загрузка проекта</h1>
+            <p class="page-description" id="project-description">Получаем данные с сервера</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button button-secondary" type="button" id="share-button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+              Участники
+            </button>
+            <button class="button button-primary" type="button" id="open-task-modal">
+              <span aria-hidden="true">+</span>
+              Новая задача
+            </button>
+          </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Статистика по задачам">
+          <article class="stat-card stat-blue">
+            <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h5"/></svg></div>
+            <div><span>Всего задач</span><strong id="total-tasks">8</strong></div>
+          </article>
+          <article class="stat-card stat-violet">
+            <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 12.5 10 15l7-7"/></svg></div>
+            <div><span>В работе</span><strong id="progress-tasks">3</strong></div>
+          </article>
+          <article class="stat-card stat-green">
+            <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg></div>
+            <div><span>Готово</span><strong id="done-tasks">2</strong></div>
+          </article>
+          <article class="stat-card stat-orange">
+            <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/></svg></div>
+            <div><span>Просрочено</span><strong id="overdue-tasks">1</strong></div>
+          </article>
+        </section>
+
+        <section class="toolbar" id="tasks">
+          <div class="view-tabs" role="tablist" aria-label="Вид задач">
+            <button class="view-tab active" type="button" data-view="board">Доска</button>
+            <button class="view-tab" type="button" data-view="list">Список</button>
+          </div>
+          <div class="filters">
+            <label class="search-field">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+              <input id="task-search" type="search" placeholder="Поиск задач" />
+            </label>
+            <select id="assignee-filter" aria-label="Фильтр по исполнителю">
+              <option value="all">Все участники</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="board" aria-label="Доска задач">
+          <article class="board-column" data-status="todo">
+            <div class="column-title"><span class="status-dot dot-gray"></span><h2>К выполнению</h2><span class="column-count">3</span></div>
+            <div class="task-list"></div>
+            <button class="add-inline-task" type="button" data-status="todo">+ Добавить задачу</button>
+          </article>
+          <article class="board-column" data-status="in_progress">
+            <div class="column-title"><span class="status-dot dot-blue"></span><h2>В работе</h2><span class="column-count">3</span></div>
+            <div class="task-list"></div>
+            <button class="add-inline-task" type="button" data-status="in_progress">+ Добавить задачу</button>
+          </article>
+          <article class="board-column" data-status="done">
+            <div class="column-title"><span class="status-dot dot-green"></span><h2>Готово</h2><span class="column-count">2</span></div>
+            <div class="task-list"></div>
+            <button class="add-inline-task" type="button" data-status="done">+ Добавить задачу</button>
+          </article>
+        </section>
+
+        <section class="list-view hidden" aria-label="Список задач">
+          <div class="list-header"><span>Задача</span><span>Статус</span><span>Исполнитель</span><span>Срок</span></div>
+          <div id="task-table"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop hidden" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+      <form class="task-modal" id="task-form">
+        <div class="modal-header">
+          <div><p class="eyebrow">НОВАЯ ЗАДАЧА</p><h2 id="task-modal-title">Добавить задачу</h2></div>
+          <button class="close-modal" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <label>Название задачи<input id="task-title-input" name="title" required placeholder="Например, подготовить макет страницы" /></label>
+        <label>Описание<textarea name="description" placeholder="Кратко опишите, что нужно сделать"></textarea></label>
+        <div class="form-grid">
+          <label>Исполнитель<select name="assignee"><option value="">Без исполнителя</option></select></label>
+          <label>Статус<select name="status"><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="done">Готово</option></select></label>
+        </div>
+        <label>Срок<input name="dueDate" type="date" /></label>
+        <div class="modal-actions"><button class="button button-secondary close-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+      <form class="task-modal" id="project-form">
+        <div class="modal-header">
+          <div><p class="eyebrow">НОВЫЙ ПРОЕКТ</p><h2 id="project-modal-title">Создать первый проект</h2></div>
+          <button class="close-project-modal" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="form-note">Создатель автоматически станет владельцем проекта.</p>
+        <label>Название проекта<input name="name" required maxlength="200" placeholder="Например, Практическая работа 2" /></label>
+        <label>Описание<textarea name="description" placeholder="Кратко опишите цель проекта"></textarea></label>
+        <div class="modal-actions"><button class="button button-primary" type="submit">Создать проект</button></div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="projects-modal" role="dialog" aria-modal="true" aria-labelledby="projects-modal-title">
+      <section class="task-modal">
+        <div class="modal-header">
+          <div><p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p><h2 id="projects-modal-title">Мои проекты</h2></div>
+          <button class="close-projects-modal" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="form-note">Выберите проект для работы или создайте новый.</p>
+        <div class="project-panel-list" id="projects-modal-list"></div>
+        <div class="modal-actions">
+          <button class="button button-secondary close-projects-modal" type="button">Закрыть</button>
+          <button class="button button-primary" id="open-create-project" type="button">+ Новый проект</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="member-modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
+      <form class="task-modal" id="member-form">
+        <div class="modal-header">
+          <div><p class="eyebrow">УЧАСТНИКИ</p><h2 id="member-modal-title">Добавить участника</h2></div>
+          <button class="close-member-modal" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="form-note">Участник должен сначала зарегистрироваться в приложении.</p>
+        <label>Имя пользователя<input name="username" required placeholder="Например, nikita" /></label>
+        <div class="modal-actions"><button class="button button-secondary close-member-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Добавить</button></div>
+      </form>
+    </div>
+
+    <div class="auth-gate hidden" id="auth-gate">
+      <div class="auth-card">
+        <a class="brand" href="/" aria-label="Командник"><span class="brand-mark">К</span><span>Командник</span></a>
+        <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-mode="login">Вход</button><button class="auth-tab" type="button" data-auth-mode="register">Регистрация</button></div>
+        <form id="auth-form">
+          <h1 id="auth-title">С возвращением</h1>
+          <p id="auth-description">Войдите, чтобы открыть свои проекты.</p>
+          <label>Имя пользователя<input name="username" autocomplete="username" required placeholder="Введите имя" /></label>
+          <label class="email-field hidden">Email<input name="email" type="email" autocomplete="email" placeholder="name@example.com" /></label>
+          <label>Пароль<input name="password" type="password" autocomplete="current-password" required placeholder="Введите пароль" /></label>
+          <p class="form-error hidden" id="auth-error"></p>
+          <button class="button button-primary auth-submit" type="submit">Войти</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast hidden" role="status" aria-live="polite" id="toast"></div>
+    <script src="{% static 'js/app.js' %}"></script>
+  </body>
+</html>
