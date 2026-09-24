@@ -16,6 +16,7 @@ const board = document.querySelector('.board');
 const listView = document.querySelector('.list-view');
 const taskModal = document.querySelector('#task-modal');
 const projectModal = document.querySelector('#project-modal');
+const projectsModal = document.querySelector('#projects-modal');
 const memberModal = document.querySelector('#member-modal');
 const authGate = document.querySelector('#auth-gate');
 const taskForm = document.querySelector('#task-form');
@@ -123,6 +124,15 @@ function renderProjects() {
     </button>`).join('');
 }
 
+function renderProjectsPanel() {
+  const container = document.querySelector('#projects-modal-list');
+  container.innerHTML = projects.map((project) => `
+    <button class="project-panel-item ${project.id === currentProject?.id ? 'selected' : ''}" type="button" data-project-id="${project.id}">
+      <span><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || 'Описание не добавлено')}</small></span>
+      <span class="project-role">${project.current_user_role === 'owner' ? 'Владелец' : 'Участник'}</span>
+    </button>`).join('') || '<p class="task-description">Проекты пока не созданы.</p>';
+}
+
 function renderMemberControls() {
   const assigneeSelect = taskForm.elements.assignee;
   assigneeSelect.innerHTML = '<option value="">Без исполнителя</option>' + members.map((membership) => `<option value="${membership.user.id}">${escapeHtml(membership.user.username)}</option>`).join('');
@@ -219,6 +229,7 @@ async function selectProject(projectId) {
 async function loadProjects() {
   projects = await api('/api/projects/');
   if (!projects.length) {
+    document.querySelector('#project-modal-title').textContent = 'Создать первый проект';
     projectModal.classList.remove('hidden');
     return;
   }
@@ -241,13 +252,55 @@ function openTaskModal(status = 'todo') {
 
 function closeTaskModal() { taskModal.classList.add('hidden'); }
 function closeMemberModal() { memberModal.classList.add('hidden'); }
+function closeProjectModal() { projectModal.classList.add('hidden'); }
+function closeProjectsModal() { projectsModal.classList.add('hidden'); }
+
+function openProjectModal() {
+  projectForm.reset();
+  document.querySelector('#project-modal-title').textContent = 'Создать проект';
+  projectModal.classList.remove('hidden');
+}
+
+function openProjectsModal() {
+  renderProjectsPanel();
+  projectsModal.classList.remove('hidden');
+}
+
+function openMemberModal() {
+  if (!currentProject) return showToast('Сначала выберите проект.');
+  if (!isOwner()) return showToast('Управлять участниками может только владелец проекта.');
+  memberModal.classList.remove('hidden');
+  window.setTimeout(() => memberForm.elements.username.focus(), 0);
+}
+
+function setActiveNavigation(action) {
+  document.querySelectorAll('[data-nav-action]').forEach((item) => item.classList.toggle('active', item.dataset.navAction === action));
+}
+
+function navigateTo(action) {
+  setActiveNavigation(action);
+  if (action === 'overview') {
+    document.querySelector('#dashboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (action === 'projects') {
+    openProjectsModal();
+  } else if (action === 'tasks') {
+    document.querySelector('#tasks').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => document.querySelector('#task-search').focus({ preventScroll: true }), 350);
+  } else if (action === 'members') {
+    openMemberModal();
+  }
+}
 
 document.querySelector('#open-task-modal').addEventListener('click', () => openTaskModal());
 document.querySelectorAll('.add-inline-task').forEach((button) => button.addEventListener('click', () => openTaskModal(button.dataset.status)));
 document.querySelectorAll('.close-modal').forEach((button) => button.addEventListener('click', closeTaskModal));
 document.querySelectorAll('.close-member-modal').forEach((button) => button.addEventListener('click', closeMemberModal));
+document.querySelectorAll('.close-project-modal').forEach((button) => button.addEventListener('click', closeProjectModal));
+document.querySelectorAll('.close-projects-modal').forEach((button) => button.addEventListener('click', closeProjectsModal));
 taskModal.addEventListener('click', (event) => { if (event.target === taskModal) closeTaskModal(); });
 memberModal.addEventListener('click', (event) => { if (event.target === memberModal) closeMemberModal(); });
+projectModal.addEventListener('click', (event) => { if (event.target === projectModal) closeProjectModal(); });
+projectsModal.addEventListener('click', (event) => { if (event.target === projectsModal) closeProjectsModal(); });
 
 taskForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -274,7 +327,7 @@ projectForm.addEventListener('submit', async (event) => {
   try {
     const project = await api('/api/projects/', { method: 'POST', body: JSON.stringify({ name: data.get('name').trim(), description: data.get('description').trim() }) });
     projects.unshift(project);
-    projectModal.classList.add('hidden');
+    closeProjectModal();
     await selectProject(project.id);
     showToast('Проект создан. Теперь можно добавлять участников и задачи.');
   } catch (error) { showToast(error.message); }
@@ -312,6 +365,7 @@ authForm.addEventListener('submit', async (event) => {
 });
 
 document.querySelectorAll('.auth-tab').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+document.querySelectorAll('[data-nav-action]').forEach((button) => button.addEventListener('click', () => navigateTo(button.dataset.navAction)));
 document.querySelector('#task-search').addEventListener('input', (event) => { searchQuery = event.target.value; render(); });
 document.querySelector('#assignee-filter').addEventListener('change', (event) => { selectedAssignee = event.target.value; render(); });
 document.querySelectorAll('.view-tab').forEach((button) => button.addEventListener('click', () => {
@@ -322,17 +376,28 @@ document.querySelectorAll('.view-tab').forEach((button) => button.addEventListen
   listView.classList.toggle('hidden', !listMode);
 }));
 
-document.querySelector('#share-button').addEventListener('click', () => {
-  if (!isOwner()) return showToast('Управлять участниками может только владелец проекта.');
-  memberModal.classList.remove('hidden');
-  window.setTimeout(() => memberForm.elements.username.focus(), 0);
-});
+document.querySelector('#share-button').addEventListener('click', openMemberModal);
 
-document.querySelector('#project-list').addEventListener('click', async (event) => {
+async function selectProjectFromControl(event) {
   const button = event.target.closest('[data-project-id]');
   if (!button || button.dataset.projectId === String(currentProject?.id)) return;
-  try { await selectProject(button.dataset.projectId); } catch (error) { showToast(error.message); }
+  try {
+    await selectProject(button.dataset.projectId);
+    closeProjectsModal();
+  } catch (error) { showToast(error.message); }
+}
+
+document.querySelector('#project-list').addEventListener('click', selectProjectFromControl);
+document.querySelector('#projects-modal-list').addEventListener('click', selectProjectFromControl);
+document.querySelector('#open-create-project').addEventListener('click', () => {
+  closeProjectsModal();
+  openProjectModal();
 });
+
+document.querySelector('#help-button').addEventListener('click', () => showToast('Выберите проект, добавьте участников, затем создавайте задачи и меняйте их статус.'));
+document.querySelector('#topbar-user-avatar').addEventListener('click', () => showToast(`Профиль: ${currentUser?.username || 'пользователь'} (${isOwner() ? 'владелец' : 'участник'}).`));
+document.querySelector('#profile-menu-button').addEventListener('click', () => showToast(`Профиль: ${currentUser?.username || 'пользователь'} (${isOwner() ? 'владелец' : 'участник'}).`));
+document.querySelector('.icon-button').addEventListener('click', () => showToast('Новых уведомлений пока нет.'));
 
 document.addEventListener('click', async (event) => {
   const moveButton = event.target.closest('.task-move');

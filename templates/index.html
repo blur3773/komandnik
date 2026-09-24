@@ -25,24 +25,24 @@
           <span>Командник</span>
         </a>
 
-        <nav class="sidebar-nav">
-          <a class="nav-item active" href="#dashboard">
+        <nav class="sidebar-nav" aria-label="Разделы приложения">
+          <button class="nav-item active" type="button" data-nav-action="overview">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
             Обзор
-          </a>
-          <a class="nav-item" href="#projects">
+          </button>
+          <button class="nav-item" type="button" data-nav-action="projects">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/></svg>
             Мои проекты
-          </a>
-          <a class="nav-item" href="#tasks">
+          </button>
+          <button class="nav-item" type="button" data-nav-action="tasks">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
             Мои задачи
             <span class="nav-count" id="my-tasks-count">3</span>
-          </a>
-          <a class="nav-item" href="#members">
+          </button>
+          <button class="nav-item" type="button" data-nav-action="members">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-9a4 4 0 1 0 0-8m-3 0a4 4 0 0 0-4 4 4 4 0 0 0 4 4Z"/></svg>
             Участники
-          </a>
+          </button>
         </nav>
 
         <div class="sidebar-projects">
@@ -51,7 +51,7 @@
         </div>
 
         <div class="sidebar-footer">
-          <button class="help-link" type="button">
+          <button class="help-link" type="button" id="help-button">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 1-1.5 1.4-1.5 2.5M12 16h.01"/></svg>
             Помощь
           </button>
@@ -61,7 +61,7 @@
               <strong id="sidebar-user-name">Загрузка</strong>
               <span id="sidebar-user-role">Пользователь</span>
             </div>
-            <button class="more-button" type="button" aria-label="Меню профиля">•••</button>
+            <button class="more-button" type="button" id="profile-menu-button" aria-label="Меню профиля">•••</button>
           </div>
         </div>
       </aside>
@@ -178,12 +178,28 @@
       <form class="task-modal" id="project-form">
         <div class="modal-header">
           <div><p class="eyebrow">НОВЫЙ ПРОЕКТ</p><h2 id="project-modal-title">Создать первый проект</h2></div>
+          <button class="close-project-modal" type="button" aria-label="Закрыть">×</button>
         </div>
         <p class="form-note">Создатель автоматически станет владельцем проекта.</p>
         <label>Название проекта<input name="name" required maxlength="200" placeholder="Например, Практическая работа 2" /></label>
         <label>Описание<textarea name="description" placeholder="Кратко опишите цель проекта"></textarea></label>
         <div class="modal-actions"><button class="button button-primary" type="submit">Создать проект</button></div>
       </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="projects-modal" role="dialog" aria-modal="true" aria-labelledby="projects-modal-title">
+      <section class="task-modal">
+        <div class="modal-header">
+          <div><p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p><h2 id="projects-modal-title">Мои проекты</h2></div>
+          <button class="close-projects-modal" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="form-note">Выберите проект для работы или создайте новый.</p>
+        <div class="project-panel-list" id="projects-modal-list"></div>
+        <div class="modal-actions">
+          <button class="button button-secondary close-projects-modal" type="button">Закрыть</button>
+          <button class="button button-primary" id="open-create-project" type="button">+ Новый проект</button>
+        </div>
+      </section>
     </div>
 
     <div class="modal-backdrop hidden" id="member-modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">

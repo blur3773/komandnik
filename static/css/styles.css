@@ -15,6 +15,14 @@
   background: var(--canvas);
 }
 
+.project-panel-list { display: grid; gap: 8px; margin-top: 18px; }
+.project-panel-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px; border: 1px solid #e1e6ef; border-radius: 10px; background: #fff; color: var(--ink); text-align: left; }
+.project-panel-item:hover, .project-panel-item.selected { border-color: #b9c9f2; background: #f5f8ff; }
+.project-panel-item > span:first-child { display: grid; gap: 4px; }
+.project-panel-item strong { font-size: 13px; }
+.project-panel-item small { color: var(--muted); font-size: 11px; }
+.project-role { flex: 0 0 auto; padding: 4px 7px; border-radius: 6px; background: #eaf0ff; color: var(--blue); font-size: 10px; font-weight: 700; }
+
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; }
