@@ -1,0 +1,21 @@
+# Python and Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+db.sqlite3
+staticfiles/
+
+# Environment and secrets
+.env
+
+# Editors and operating system
+.DS_Store
+.idea/
+.vscode/
+
+# Test and build artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+*.log
