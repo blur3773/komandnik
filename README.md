@@ -49,3 +49,17 @@ git add <файлы>
 git commit -m "Краткое описание изменения"
 git push -u origin <имя-ветки>
 ```
+
+## Предпросмотр frontend
+
+Сейчас frontend работает без backend на тестовых данных. Чтобы открыть его локально:
+
+```bash
+cd komandnik
+python3 -m http.server 4173
+```
+
+После запуска откройте в браузере `http://127.0.0.1:4173`.
+
+Исходники интерфейса находятся в `index.html`, `static/css/styles.css` и `static/js/app.js`.
+Формат будущих серверных данных описан в `docs/frontend-api-contract.md`.
