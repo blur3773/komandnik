@@ -3,7 +3,7 @@
 ## Проверенный локальный стенд
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock
 python scripts/run_local_production.py
 ```
 
@@ -19,17 +19,33 @@ python scripts/run_local_production.py
 
 ## Контейнеры с PostgreSQL
 
-Нужен запущенный Docker Engine. Секреты передаются через окружение:
+Проверено 22.10.2026 на Docker Engine 29.2.1. Рекомендуемый учебный запуск:
 
 ```bash
-export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
-export POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_hex(24))')"
-docker compose build
-docker compose up -d
+python scripts/docker_demo.py
 ```
 
-Сборка контейнеров пока не проверена: Docker Engine на машине не запущен.
-Миграции и сбор статики выполняются в контейнере перед запуском Gunicorn.
+Адрес — http://127.0.0.1:8011/. Скрипт сохраняет случайные локальные секреты в
+игнорируемый Git файл `artifacts/docker-demo-env.json` с правами 0600.
+Контейнер приложения работает от пользователя app (UID 1000), PostgreSQL не публикует
+свой порт. Миграции и сбор статики выполняются перед запуском Gunicorn; зависимости
+зафиксированы в `requirements.lock`. На текущем стенде демонстрационные данные уже созданы.
+На новом пустом стенде их можно добавить явно:
+
+```bash
+docker exec -e DEMO_PASSWORD='Local-Demo-2026!' komandnik-practicals-web-1 python manage.py seed_demo --confirm-demo
+python scripts/probe.py http://127.0.0.1:8011
+```
+
+Проверены сборка, готовность контейнеров, миграции, 31 тест с PostgreSQL, нагрузка
+400 запросов без ошибок и восстановление резервной копии в отдельную базу.
+Повторная сборка сохраняет данные в именованном томе; не удалять том с нужными данными.
+Для остановки без удаления тома: `docker stop komandnik-practicals-web-1 komandnik-practicals-db-1`.
+
+`/health/` проверяет доступность БД. Docker healthcheck и `scripts/probe.py` дают
+проверку готовности, а не полноценный сервис оповещения. Логи: `docker logs
+komandnik-practicals-web-1`. В `deploy/` находятся шаблоны systemd и nginx для
+отдельного сервера; они не установлены на этой машине.
 
 ## Публичный сервер
 
@@ -59,6 +75,11 @@ preload нельзя без проверки всех поддоменов. Эт
 После восстановления выполнить миграции и проверку авторизации. Резервные копии и
 секреты не хранятся в Git; доступ к ним выдаётся администратору сервера.
 
+`python scripts/backup_smoke.py` делает учебный PostgreSQL dump и восстанавливает его
+в отдельную базу `komandnik_restore_check`. Проверка уже выполнена: в исходной и
+восстановленной базе по 500 задач. Скрипт намеренно не перезаписывает существующую
+проверочную базу; для повторного прогона сначала согласовать новый изолированный стенд.
+
 ## Проверка качества
 
 ```bash
@@ -67,10 +88,13 @@ python manage.py makemigrations --check --dry-run
 DEMO_PASSWORD='Local-Demo-2026!' python scripts/load_test.py
 ```
 
-Последняя команда требует запущенный локальный демонстрационный стенд.
+Последняя команда требует запущенный локальный демонстрационный стенд на 8010.
+Для PostgreSQL добавить `--base http://127.0.0.1:8011 --output artifacts/load-test-postgres.json`.
 Результаты находятся в `artifacts/load-test.json`; критерий — отсутствие ошибок
 и p95 менее 1000 мс. Этот тест проверяет 20 одновременных клиентов и чтение API,
 но не заменяет нагрузочное тестирование конкурентной записи на PostgreSQL.
+Workflow `.github/workflows/tests.yml` подготовлен для GitHub Actions, но ещё не
+запускался на GitHub: текущая ветка не отправлена. Ручные локальные проверки выполнены.
 
 Настройка статики соответствует [WhiteNoise](https://whitenoise.readthedocs.io/en/stable/django.html),
 кэширование — [Django 5.2 cache framework](https://docs.djangoproject.com/en/5.2/topics/cache/).

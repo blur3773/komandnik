@@ -1,9 +1,7 @@
 """Build formal Word reports from checked-in Markdown, preserving editable tables."""
 import argparse
-from io import BytesIO
 from pathlib import Path
 import re
-from zipfile import ZipFile
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
@@ -30,6 +28,8 @@ def table(doc, lines):
     t = doc.add_table(rows=len(rows), cols=len(rows[0]))
     t.autofit = False
     widths = [1500, 4100, 3740] if len(rows[0]) == 3 else [4670] * len(rows[0])
+    if len(rows[0]) == 3 and rows[0][0] in {'Требование', 'Модель'}:
+        widths = [2300, 3600, 3440]
     for c,w in zip(t._tbl.tblGrid.gridCol_lst, widths): c.set(qn('w:w'), str(w))
     tw = t._tbl.tblPr.find(qn('w:tblW')); tw.set(qn('w:type'), 'dxa'); tw.set(qn('w:w'), str(sum(widths)))
     for ri, row in enumerate(rows):
@@ -103,20 +103,24 @@ def build(source, target, diagrams=False):
             paragraph(doc,line)
     if pending:table(doc,pending)
     if diagrams:
-        reference=Path('/Users/nikitaabalaev/Downloads/Отчёт_Практическая_работа_2_Командник.docx')
-        with ZipFile(reference) as z:
-            for name,caption in [('image1.png','Архитектура модульного монолита'),('image2.png','Упрощённая ER схема проекта')]:
-                doc.add_page_break();doc.add_heading(caption,1)
-                paragraph(doc,'Схема сохранена из отчёта по практической работе 2. Детализация реализации приведена в разделах 3–6.')
-                p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-                p.add_run().add_picture(BytesIO(z.read('word/media/'+name)),width=Inches(6.3))
-                paragraph(doc,caption,True,11)
+        for name,caption in [('architecture.png','Архитектура модульного монолита'),('er.png','Упрощённая ER схема проекта')]:
+            doc.add_page_break();doc.add_heading(caption,1)
+            paragraph(doc,'Схема сохранена из отчёта по практической работе 2. Детализация реализации приведена в разделах 3–6.')
+            p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+            p.add_run().add_picture(str(ROOT/'docs/evidence'/name),width=Inches(6.3))
+            paragraph(doc,caption,True,11)
     screenshot=ROOT/'docs/evidence/dashboard.png'
     if screenshot.exists():
         doc.add_page_break();doc.add_heading('Интерфейс проверенного приложения',1)
         paragraph(doc,'Локальный стенд Gunicorn с DEBUG=False. На экране показан учебный проект и отредактированная задача.')
         p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
         p.add_run().add_picture(str(screenshot),width=Inches(6.3))
+    mobile=ROOT/'docs/evidence/mobile.png'
+    if not diagrams and mobile.exists():
+        doc.add_page_break();doc.add_heading('Мобильный интерфейс: проверка 390 px',1)
+        paragraph(doc,'Контейнерный стенд с PostgreSQL. Поле поиска вынесено на отдельную строку; ширина страницы равна ширине экрана, 390 px.')
+        p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+        p.add_run().add_picture(str(mobile),width=Inches(3))
     sec.different_first_page_header_footer=True
     p=sec.footer.paragraphs[0];p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.paragraph_format.first_line_indent=Inches(0)
     r=p.add_run();fld=OxmlElement('w:fldSimple');fld.set(qn('w:instr'),'PAGE');r._r.addnext(fld)

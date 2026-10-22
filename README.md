@@ -61,7 +61,7 @@ git pull origin main
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.lock
 cp .env.example .env
 set -a
 source .env
@@ -94,3 +94,21 @@ git push -u origin <имя-ветки>
 Главная страница `/` отдаётся Django. Frontend использует те же сессии и CSRF-токен, что и API: вход, регистрация, создание проекта, добавление участника, создание задач и смена их статусов выполняются через сервер.
 
 После запуска `python manage.py runserver` откройте `http://127.0.0.1:8000/`. Исходники интерфейса находятся в `templates/index.html`, `static/css/styles.css` и `static/js/app.js`. Актуальный контракт API находится в [`docs/api.md`](docs/api.md).
+
+## Практические занятия 1–16
+
+Доработки собраны в ветке `codex/practicals-1-16`. Проверены CRUD интерфейса и API,
+права участников, фильтрация, кэш статистики, Linux-контейнеры с PostgreSQL, резервная
+копия и healthcheck. Учебный контейнерный стенд: `python scripts/docker_demo.py`,
+адрес http://127.0.0.1:8011/. Локальный SQLite-стенд: `python scripts/run_local_production.py`,
+адрес http://127.0.0.1:8010/. Демонстрационный вход: `load_user_0` / `Local-Demo-2026!`.
+Эти аккаунты предназначены исключительно для локальной проверки.
+
+- [Инструкция запуска и границы проверки](docs/deployment.md)
+- [Матрица практических занятий](docs/practicals/status.md)
+- [Отчёт 1–6, Word](docs/practicals/Практики_01-06_Командник.docx)
+- [Отчёт 7–16, Word](docs/practicals/Практики_07-16_Командник.docx)
+- [Справочник API](docs/api-reference.md), [решение по архитектуре](docs/architecture/ADR-001.md), [UI/UX](docs/ui-ux.md)
+
+Измерения локального PostgreSQL-стенда: 31 успешный тест; 400/400 запросов,
+p95 77,15 мс; восстановлено 500 задач. Публичный сервер не развёрнут.
