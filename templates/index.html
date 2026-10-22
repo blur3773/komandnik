@@ -8,7 +8,7 @@
       name="description"
       content="Командник — интерфейс управления задачами студенческого проекта"
     />
-    <title>Командник — Практическая работа 2</title>
+    <title>Командник — проекты и задачи</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -51,6 +51,7 @@
         </div>
 
         <div class="sidebar-footer">
+          <button class="help-link" type="button" id="logout-button">Выйти из аккаунта</button>
           <button class="help-link" type="button" id="help-button">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 1-1.5 1.4-1.5 2.5M12 16h.01"/></svg>
             Помощь
@@ -86,6 +87,8 @@
             <p class="page-description" id="project-description">Получаем данные с сервера</p>
           </div>
           <div class="heading-actions">
+            <button class="button button-secondary owner-control hidden" type="button" id="edit-project">Изменить проект</button>
+            <button class="button button-danger owner-control hidden" type="button" id="delete-project">Удалить проект</button>
             <button class="button button-secondary" type="button" id="share-button">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
               Участники
@@ -129,6 +132,8 @@
             <select id="assignee-filter" aria-label="Фильтр по исполнителю">
               <option value="all">Все участники</option>
             </select>
+            <select id="status-filter" aria-label="Фильтр по статусу"><option value="all">Все статусы</option><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="done">Готово</option></select>
+            <select id="overdue-filter" aria-label="Фильтр по просрочке"><option value="all">Любой срок</option><option value="true">Просроченные</option><option value="false">Без просрочки</option></select>
           </div>
         </section>
 
@@ -163,7 +168,7 @@
           <div><p class="eyebrow">НОВАЯ ЗАДАЧА</p><h2 id="task-modal-title">Добавить задачу</h2></div>
           <button class="close-modal" type="button" aria-label="Закрыть">×</button>
         </div>
-        <label>Название задачи<input id="task-title-input" name="title" required placeholder="Например, подготовить макет страницы" /></label>
+        <label>Название задачи<input id="task-title-input" name="title" required maxlength="200" placeholder="Например, подготовить макет страницы" /></label>
         <label>Описание<textarea name="description" placeholder="Кратко опишите, что нужно сделать"></textarea></label>
         <div class="form-grid">
           <label>Исполнитель<select name="assignee"><option value="">Без исполнителя</option></select></label>
@@ -205,10 +210,11 @@
     <div class="modal-backdrop hidden" id="member-modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
       <form class="task-modal" id="member-form">
         <div class="modal-header">
-          <div><p class="eyebrow">УЧАСТНИКИ</p><h2 id="member-modal-title">Добавить участника</h2></div>
+          <div><p class="eyebrow">УЧАСТНИКИ</p><h2 id="member-modal-title">Участники проекта</h2></div>
           <button class="close-member-modal" type="button" aria-label="Закрыть">×</button>
         </div>
         <p class="form-note">Участник должен сначала зарегистрироваться в приложении.</p>
+        <div id="member-list"></div>
         <label>Имя пользователя<input name="username" required placeholder="Например, nikita" /></label>
         <div class="modal-actions"><button class="button button-secondary close-member-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Добавить</button></div>
       </form>
@@ -230,6 +236,11 @@
       </div>
     </div>
 
+    <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-message" style="z-index: 15">
+      <section class="task-modal"><h2 id="confirm-message">Подтверждение</h2>
+        <div class="modal-actions"><button class="button button-secondary" type="button" id="confirm-cancel">Отменить удаление</button><button class="button button-danger" type="button" id="confirm-ok">Подтвердить удаление</button></div>
+      </section>
+    </div>
     <div class="toast hidden" role="status" aria-live="polite" id="toast"></div>
     <script src="{% static 'js/app.js' %}"></script>
   </body>

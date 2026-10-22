@@ -11,6 +11,10 @@ let selectedAssignee = 'all';
 let searchQuery = '';
 let requestedStatus = 'todo';
 let authMode = 'login';
+let editingTaskId = null;
+let editingProject = false;
+let selectedStatus = 'all';
+let selectedOverdue = 'all';
 
 const board = document.querySelector('.board');
 const listView = document.querySelector('.list-view');
@@ -45,6 +49,25 @@ function avatarClass(user) {
 }
 
 function isOwner() { return currentProject?.current_user_role === 'owner'; }
+
+function confirmAction(message) {
+  const modal = document.querySelector('#confirm-modal');
+  document.querySelector('#confirm-message').textContent = message;
+  modal.classList.remove('hidden');
+  document.querySelector('#confirm-cancel').focus();
+  return new Promise(resolve => {
+    const finish = value => {
+      modal.classList.add('hidden');
+      document.querySelector('#confirm-ok').onclick = null;
+      document.querySelector('#confirm-cancel').onclick = null;
+      modal.onkeydown = null;
+      resolve(value);
+    };
+    document.querySelector('#confirm-ok').onclick = () => finish(true);
+    document.querySelector('#confirm-cancel').onclick = () => finish(false);
+    modal.onkeydown = event => { if (event.key === 'Escape') finish(false); };
+  });
+}
 
 function getCookie(name) {
   return document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))?.split('=')[1] || '';
@@ -111,8 +134,9 @@ function updateProjectHeader() {
   document.querySelector('#project-name').textContent = projectName;
   document.querySelector('#project-description').textContent = currentProject?.description || 'Добавьте описание проекта, чтобы участникам было понятнее его цель.';
   document.querySelector('.breadcrumbs strong').textContent = projectName;
-  document.querySelector('#share-button').disabled = !isOwner();
+  document.querySelector('#share-button').disabled = !currentProject;
   document.querySelector('#open-task-modal').disabled = !isOwner();
+  document.querySelectorAll('.owner-control').forEach(el => el.classList.toggle('hidden', !isOwner()));
   updateUserProfile();
 }
 
@@ -139,6 +163,10 @@ function renderMemberControls() {
   const filter = document.querySelector('#assignee-filter');
   filter.innerHTML = '<option value="all">Все участники</option>' + members.map((membership) => `<option value="${membership.user.id}">${escapeHtml(membership.user.username)}</option>`).join('');
   filter.value = selectedAssignee;
+  document.querySelector('#member-list').innerHTML = members.map(m => `
+    <div class="member-row"><span>${escapeHtml(m.user.username)} — ${m.role === 'owner' ? 'Владелец' : 'Участник'}</span>
+    ${isOwner() && m.role !== 'owner' ? `<button type="button" class="button button-danger" data-remove-member="${m.user.id}">Удалить участника</button>` : ''}</div>`).join('');
+  memberForm.querySelectorAll('label, .modal-actions').forEach(el => el.classList.toggle('hidden', !isOwner()));
 }
 
 function isOverdue(task) { return Boolean(task.is_overdue); }
@@ -147,7 +175,9 @@ function filteredTasks() {
   return tasks.filter((task) => {
     const matchesAssignee = selectedAssignee === 'all' || String(task.assignee?.id) === String(selectedAssignee);
     const content = `${task.title} ${task.description} ${task.assignee?.username || ''}`.toLowerCase();
-    return matchesAssignee && content.includes(searchQuery.toLowerCase());
+    const matchesStatus = selectedStatus === 'all' || task.status === selectedStatus;
+    const matchesOverdue = selectedOverdue === 'all' || isOverdue(task) === (selectedOverdue === 'true');
+    return matchesAssignee && matchesStatus && matchesOverdue && content.includes(searchQuery.toLowerCase());
   });
 }
 
@@ -172,7 +202,9 @@ function taskCard(task) {
         <span class="task-person">${assignee ? `<span class="avatar ${avatarClass(assignee)}">${initials(assignee.username)}</span>${escapeHtml(assignee.username)}` : 'Без исполнителя'}</span>
         <span class="task-date ${isOverdue(task) ? 'overdue' : ''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/></svg>${formatDate(task.due_date)}</span>
       </div>
+      ${isOverdue(task) ? '<p class="overdue-label">Просрочено</p>' : ''}
       ${canChangeStatus ? `<button class="task-move" data-task-id="${task.id}" type="button">${moveLabel}</button>` : ''}
+      ${isOwner() ? `<div class="task-actions"><button type="button" data-edit-task="${task.id}">Изменить</button><button type="button" data-delete-task="${task.id}">Удалить</button></div>` : ''}
     </article>`;
 }
 
@@ -198,7 +230,9 @@ function renderList() {
   const visibleTasks = filteredTasks();
   document.querySelector('#task-table').innerHTML = visibleTasks.map((task) => `
     <div class="list-row">
-      <div class="list-task"><span class="task-priority priority-${task.status === 'todo' ? 'medium' : task.status === 'in_progress' ? 'high' : 'low'}"></span>${escapeHtml(task.title)}</div>
+      <div class="list-task"><span class="task-priority priority-${task.status === 'todo' ? 'medium' : task.status === 'in_progress' ? 'high' : 'low'}"></span>${escapeHtml(task.title)}
+      ${isOwner() ? `<button type="button" data-edit-task="${task.id}">Изменить</button><button type="button" data-delete-task="${task.id}">Удалить</button>` : ''}
+      ${isOwner() || task.assignee?.id === currentUser?.id ? `<button type="button" class="task-move" data-task-id="${task.id}">Сменить статус</button>` : ''}</div>
       <span class="status-badge status-${task.status}">${statusNames[task.status]}</span>
       <span class="task-person">${task.assignee ? `<span class="avatar ${avatarClass(task.assignee)}">${initials(task.assignee.username)}</span>${escapeHtml(task.assignee.username)}` : 'Без исполнителя'}</span>
       <span class="task-date ${isOverdue(task) ? 'overdue' : ''}">${formatDate(task.due_date)}</span>
@@ -215,12 +249,21 @@ async function loadMembers() {
 async function loadTasks() {
   tasks = await api(`/api/projects/${currentProject.id}/tasks/`);
   render();
+  const stats = await api(`/api/projects/${currentProject.id}/stats/`);
+  document.querySelector('#total-tasks').textContent = stats.total;
+  document.querySelector('#progress-tasks').textContent = stats.in_progress;
+  document.querySelector('#done-tasks').textContent = stats.done;
+  document.querySelector('#overdue-tasks').textContent = stats.overdue;
 }
 
 async function selectProject(projectId) {
   currentProject = projects.find((project) => project.id === Number(projectId));
   if (!currentProject) return;
   selectedAssignee = 'all';
+  selectedStatus = 'all'; selectedOverdue = 'all'; searchQuery = '';
+  document.querySelector('#task-search').value = '';
+  document.querySelector('#status-filter').value = 'all';
+  document.querySelector('#overdue-filter').value = 'all';
   updateProjectHeader();
   renderProjects();
   await Promise.all([loadMembers(), loadTasks()]);
@@ -229,6 +272,8 @@ async function selectProject(projectId) {
 async function loadProjects() {
   projects = await api('/api/projects/');
   if (!projects.length) {
+    currentProject = null; tasks = []; members = [];
+    updateProjectHeader(); renderProjects(); renderMemberControls(); render();
     document.querySelector('#project-modal-title').textContent = 'Создать первый проект';
     projectModal.classList.remove('hidden');
     return;
@@ -244,6 +289,9 @@ async function openAuthenticatedApp() {
 function openTaskModal(status = 'todo') {
   if (!isOwner()) return showToast('Создавать задачи может только владелец проекта.');
   requestedStatus = status;
+  editingTaskId = null;
+  document.querySelector('#task-modal-title').textContent = 'Добавить задачу';
+  taskForm.querySelector('[type=submit]').textContent = 'Создать задачу';
   taskForm.reset();
   taskForm.elements.status.value = status;
   taskModal.classList.remove('hidden');
@@ -256,7 +304,9 @@ function closeProjectModal() { projectModal.classList.add('hidden'); }
 function closeProjectsModal() { projectsModal.classList.add('hidden'); }
 
 function openProjectModal() {
+  editingProject = false;
   projectForm.reset();
+  projectForm.querySelector('[type=submit]').textContent = 'Создать проект';
   document.querySelector('#project-modal-title').textContent = 'Создать проект';
   projectModal.classList.remove('hidden');
 }
@@ -268,7 +318,6 @@ function openProjectsModal() {
 
 function openMemberModal() {
   if (!currentProject) return showToast('Сначала выберите проект.');
-  if (!isOwner()) return showToast('Управлять участниками может только владелец проекта.');
   memberModal.classList.remove('hidden');
   window.setTimeout(() => memberForm.elements.username.focus(), 0);
 }
@@ -284,6 +333,9 @@ function navigateTo(action) {
   } else if (action === 'projects') {
     openProjectsModal();
   } else if (action === 'tasks') {
+    selectedAssignee = String(currentUser.id);
+    document.querySelector('#assignee-filter').value = selectedAssignee;
+    render();
     document.querySelector('#tasks').scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.setTimeout(() => document.querySelector('#task-search').focus({ preventScroll: true }), 350);
   } else if (action === 'members') {
@@ -306,16 +358,15 @@ taskForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const data = new FormData(taskForm);
   try {
-    const createdTask = await api(`/api/projects/${currentProject.id}/tasks/`, {
-      method: 'POST',
+    const createdTask = await api(editingTaskId ? `/api/tasks/${editingTaskId}/` : `/api/projects/${currentProject.id}/tasks/`, {
+      method: editingTaskId ? 'PATCH' : 'POST',
       body: JSON.stringify({
         title: data.get('title').trim(), description: data.get('description').trim(),
         assignee_id: data.get('assignee') ? Number(data.get('assignee')) : null,
         due_date: data.get('dueDate') || null, status: data.get('status') || requestedStatus
       })
     });
-    tasks.unshift(createdTask);
-    render();
+    await loadTasks();
     closeTaskModal();
     showToast('Задача сохранена в базе данных.');
   } catch (error) { showToast(error.message); }
@@ -325,8 +376,9 @@ projectForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const data = new FormData(projectForm);
   try {
-    const project = await api('/api/projects/', { method: 'POST', body: JSON.stringify({ name: data.get('name').trim(), description: data.get('description').trim() }) });
-    projects.unshift(project);
+    const project = await api(editingProject ? `/api/projects/${currentProject.id}/` : '/api/projects/', { method: editingProject ? 'PATCH' : 'POST', body: JSON.stringify({ name: data.get('name').trim(), description: data.get('description').trim() }) });
+    if (editingProject) projects = projects.map(p => p.id === project.id ? project : p);
+    else projects.unshift(project);
     closeProjectModal();
     await selectProject(project.id);
     showToast('Проект создан. Теперь можно добавлять участников и задачи.');
@@ -368,6 +420,8 @@ document.querySelectorAll('.auth-tab').forEach((button) => button.addEventListen
 document.querySelectorAll('[data-nav-action]').forEach((button) => button.addEventListener('click', () => navigateTo(button.dataset.navAction)));
 document.querySelector('#task-search').addEventListener('input', (event) => { searchQuery = event.target.value; render(); });
 document.querySelector('#assignee-filter').addEventListener('change', (event) => { selectedAssignee = event.target.value; render(); });
+document.querySelector('#status-filter').addEventListener('change', event => { selectedStatus = event.target.value; render(); });
+document.querySelector('#overdue-filter').addEventListener('change', event => { selectedOverdue = event.target.value; render(); });
 document.querySelectorAll('.view-tab').forEach((button) => button.addEventListener('click', () => {
   document.querySelectorAll('.view-tab').forEach((tab) => tab.classList.remove('active'));
   button.classList.add('active');
@@ -407,8 +461,7 @@ document.addEventListener('click', async (event) => {
   const next = nextStatus(task.status);
   try {
     const updated = await api(`/api/tasks/${task.id}/status/`, { method: 'PATCH', body: JSON.stringify({ status: next }) });
-    tasks = tasks.map((item) => item.id === updated.id ? updated : item);
-    render();
+    await loadTasks();
     showToast(`Статус задачи изменён: ${statusNames[updated.status]}.`);
   } catch (error) { showToast(error.message); }
 });
@@ -428,3 +481,54 @@ async function initialise() {
 }
 
 initialise();
+
+document.querySelector('#logout-button').addEventListener('click', async () => {
+  try {
+    await api('/api/auth/logout/', {method: 'POST', body: '{}'});
+    currentUser = null; currentProject = null; projects = []; tasks = []; members = [];
+    render(); renderProjects();
+    document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.add('hidden'));
+    authForm.reset(); await fetchCsrfToken(); setAuthMode('login'); authGate.classList.remove('hidden');
+  } catch (error) { showToast(error.message); }
+});
+
+document.querySelector('#edit-project').addEventListener('click', () => {
+  if (!isOwner()) return;
+  openProjectModal(); editingProject = true;
+  projectForm.elements.name.value = currentProject.name;
+  projectForm.elements.description.value = currentProject.description;
+  document.querySelector('#project-modal-title').textContent = 'Изменить проект';
+  projectForm.querySelector('[type=submit]').textContent = 'Сохранить проект';
+});
+document.querySelector('#delete-project').addEventListener('click', async () => {
+  if (!isOwner() || !await confirmAction('Удалить проект вместе со всеми задачами?')) return;
+  try { await api(`/api/projects/${currentProject.id}/`, {method: 'DELETE'}); await loadProjects(); }
+  catch (error) { showToast(error.message); }
+});
+document.addEventListener('click', async event => {
+  const edit = event.target.closest('[data-edit-task]');
+  const remove = event.target.closest('[data-delete-task]');
+  const removeMember = event.target.closest('[data-remove-member]');
+  try {
+    if (edit && isOwner()) {
+      const task = tasks.find(t => t.id === Number(edit.dataset.editTask));
+      openTaskModal(task.status); editingTaskId = task.id;
+      taskForm.elements.title.value = task.title;
+      taskForm.elements.description.value = task.description;
+      taskForm.elements.assignee.value = task.assignee?.id || '';
+      taskForm.elements.dueDate.value = task.due_date || '';
+      document.querySelector('#task-modal-title').textContent = 'Изменить задачу';
+      taskForm.querySelector('[type=submit]').textContent = 'Сохранить задачу';
+    }
+    if (remove && isOwner() && await confirmAction('Удалить задачу?')) {
+      await api(`/api/tasks/${remove.dataset.deleteTask}/`, {method: 'DELETE'}); await loadTasks();
+    }
+    if (removeMember && isOwner() && await confirmAction('Удалить участника? Его задачи останутся без исполнителя.')) {
+      await api(`/api/projects/${currentProject.id}/members/${removeMember.dataset.removeMember}/`, {method: 'DELETE'});
+      selectedAssignee = 'all'; await Promise.all([loadMembers(), loadTasks()]);
+    }
+  } catch (error) { showToast(error.message); }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.add('hidden'));
+});

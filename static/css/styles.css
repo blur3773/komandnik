@@ -15,6 +15,18 @@
   background: var(--canvas);
 }
 
+.filters, .heading-actions { flex-wrap: wrap; }
+.toolbar { flex-wrap: wrap; }
+.button-danger { background: #fff1f1; color: #a82d39; border-color: #e9bfc4; }
+.member-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 12px; }
+.task-actions { display: flex; gap: 8px; margin-top: 10px; }
+.task-actions button, .list-task button { border: 1px solid #dfe4ed; border-radius: 5px; background: white; padding: 5px 8px; font-size: 11px; }
+.list-task { flex-wrap: wrap; }
+.task-modal { max-height: 90vh; overflow-y: auto; }
+.overdue-label { color: #a82d39; font-size: 11px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
 .project-panel-list { display: grid; gap: 8px; margin-top: 18px; }
 .project-panel-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px; border: 1px solid #e1e6ef; border-radius: 10px; background: #fff; color: var(--ink); text-align: left; }
 .project-panel-item:hover, .project-panel-item.selected { border-color: #b9c9f2; background: #f5f8ff; }

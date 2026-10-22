@@ -1,5 +1,19 @@
 # Командник
 
+## Готовый учебный стенд и отчёты
+
+Работы №1–6: [отчёт](docs/practicals/01-06.md), Word-файл в `docs/practicals/`.
+Проверенный запуск с отдельной демонстрационной БД:
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/run_local_production.py
+```
+
+Открыть http://127.0.0.1:8010/, войти `load_user_0` / `Local-Demo-2026!`.
+Это локальные учебные аккаунты. Подробности, production-профиль и Docker/PostgreSQL:
+[docs/deployment.md](docs/deployment.md). Публичный сервер пока не настроен.
+
 Монолитное веб-приложение для управления задачами студенческих проектных команд.
 
 ## Команда

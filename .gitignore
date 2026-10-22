@@ -19,3 +19,9 @@ staticfiles/
 htmlcov/
 .pytest_cache/
 *.log
+.codex_tmp/
+artifacts/
+.cache/
+.env.*
+!.env.example
+*.sqlite3
