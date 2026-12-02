@@ -28,3 +28,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --check static/js/app.js
+      - run: node --check static/js/integration.js
+      - run: node --test tests/frontend.test.cjs

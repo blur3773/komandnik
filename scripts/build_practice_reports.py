@@ -59,7 +59,7 @@ def table(doc, lines):
     doc.add_paragraph()
 
 
-def build(source, target, diagrams=False):
+def build(source, target, diagrams=False, evidence=None):
     doc=Document()
     sec=doc.sections[0]
     sec.page_width=Inches(8.5);sec.page_height=Inches(11)
@@ -109,14 +109,27 @@ def build(source, target, diagrams=False):
             p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
             p.add_run().add_picture(str(ROOT/'docs/evidence'/name),width=Inches(6.3))
             paragraph(doc,caption,True,11)
+    captions = {
+        'practice21-dashboard.jpg': 'Интерфейс после проверки интеграции',
+        'practice21-field-error.jpg': 'Ошибка валидации рядом с полем формы',
+        'practice21-session-expired.jpg': 'Возврат ко входу после завершения сессии',
+    }
+    for file in evidence or []:
+        file = file if file.is_absolute() else ROOT/file
+        doc.add_page_break(); doc.add_heading(captions.get(file.name, 'Результат проверки приложения'), 1)
+        paragraph(doc, 'Локальный учебный стенд, 2 декабря 2026 года. На снимке показаны демонстрационные данные.')
+        p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+        picture=p.add_run().add_picture(str(file),width=Inches(6.3))
+        if picture.height > Inches(7):
+            ratio=Inches(7)/picture.height; picture.width=int(picture.width*ratio); picture.height=Inches(7)
     screenshot=ROOT/'docs/evidence/dashboard.png'
-    if screenshot.exists():
+    if evidence is None and screenshot.exists():
         doc.add_page_break();doc.add_heading('Интерфейс проверенного приложения',1)
         paragraph(doc,'Локальный стенд Gunicorn с DEBUG=False. На экране показан учебный проект и отредактированная задача.')
         p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
         p.add_run().add_picture(str(screenshot),width=Inches(6.3))
     mobile=ROOT/'docs/evidence/mobile.png'
-    if not diagrams and mobile.exists():
+    if evidence is None and not diagrams and mobile.exists():
         doc.add_page_break();doc.add_heading('Мобильный интерфейс: проверка 390 px',1)
         paragraph(doc,'Контейнерный стенд с PostgreSQL. Поле поиска вынесено на отдельную строку; ширина страницы равна ширине экрана, 390 px.')
         p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
@@ -128,5 +141,5 @@ def build(source, target, diagrams=False):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('output',type=Path);parser.add_argument('--diagrams',action='store_true')
-    args=parser.parse_args();build(args.source,args.output,args.diagrams)
+    parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('output',type=Path);parser.add_argument('--diagrams',action='store_true');parser.add_argument('--evidence',nargs='*',type=Path)
+    args=parser.parse_args();build(args.source,args.output,args.diagrams,args.evidence)
