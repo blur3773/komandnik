@@ -8,7 +8,7 @@
       name="description"
       content="Командник — интерфейс управления задачами студенческого проекта"
     />
-    <title>Командник — Практическая работа 2</title>
+    <title>Командник — проекты и задачи</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,7 +37,7 @@
           <button class="nav-item" type="button" data-nav-action="tasks">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
             Мои задачи
-            <span class="nav-count" id="my-tasks-count">3</span>
+            <span class="nav-count" id="my-tasks-count">0</span>
           </button>
           <button class="nav-item" type="button" data-nav-action="members">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-9a4 4 0 1 0 0-8m-3 0a4 4 0 0 0-4 4 4 4 0 0 0 4 4Z"/></svg>
@@ -51,6 +51,7 @@
         </div>
 
         <div class="sidebar-footer">
+          <button class="help-link" type="button" id="logout-button">Выйти из аккаунта</button>
           <button class="help-link" type="button" id="help-button">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 1-1.5 1.4-1.5 2.5M12 16h.01"/></svg>
             Помощь
@@ -86,6 +87,8 @@
             <p class="page-description" id="project-description">Получаем данные с сервера</p>
           </div>
           <div class="heading-actions">
+            <button class="button button-secondary owner-control hidden" type="button" id="edit-project">Изменить проект</button>
+            <button class="button button-danger owner-control hidden" type="button" id="delete-project">Удалить проект</button>
             <button class="button button-secondary" type="button" id="share-button">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
               Участники
@@ -100,19 +103,19 @@
         <section class="stats-grid" aria-label="Статистика по задачам">
           <article class="stat-card stat-blue">
             <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h5"/></svg></div>
-            <div><span>Всего задач</span><strong id="total-tasks">8</strong></div>
+            <div><span>Всего задач</span><strong id="total-tasks">—</strong></div>
           </article>
           <article class="stat-card stat-violet">
             <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 12.5 10 15l7-7"/></svg></div>
-            <div><span>В работе</span><strong id="progress-tasks">3</strong></div>
+            <div><span>В работе</span><strong id="progress-tasks">—</strong></div>
           </article>
           <article class="stat-card stat-green">
             <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg></div>
-            <div><span>Готово</span><strong id="done-tasks">2</strong></div>
+            <div><span>Готово</span><strong id="done-tasks">—</strong></div>
           </article>
           <article class="stat-card stat-orange">
             <div class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/></svg></div>
-            <div><span>Просрочено</span><strong id="overdue-tasks">1</strong></div>
+            <div><span>Просрочено</span><strong id="overdue-tasks">—</strong></div>
           </article>
         </section>
 
@@ -129,22 +132,28 @@
             <select id="assignee-filter" aria-label="Фильтр по исполнителю">
               <option value="all">Все участники</option>
             </select>
+            <select id="status-filter" aria-label="Фильтр по статусу"><option value="all">Все статусы</option><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="done">Готово</option></select>
+            <select id="overdue-filter" aria-label="Фильтр по просрочке"><option value="all">Любой срок</option><option value="true">Просроченные</option><option value="false">Без просрочки</option></select>
           </div>
         </section>
 
+        <div id="project-status" class="project-status hidden" role="status" aria-live="polite">
+          <span id="project-status-message"></span>
+          <button id="retry-project" class="button button-secondary hidden" type="button">Повторить загрузку</button>
+        </div>
         <section class="board" aria-label="Доска задач">
           <article class="board-column" data-status="todo">
-            <div class="column-title"><span class="status-dot dot-gray"></span><h2>К выполнению</h2><span class="column-count">3</span></div>
+            <div class="column-title"><span class="status-dot dot-gray"></span><h2>К выполнению</h2><span class="column-count">0</span></div>
             <div class="task-list"></div>
             <button class="add-inline-task" type="button" data-status="todo">+ Добавить задачу</button>
           </article>
           <article class="board-column" data-status="in_progress">
-            <div class="column-title"><span class="status-dot dot-blue"></span><h2>В работе</h2><span class="column-count">3</span></div>
+            <div class="column-title"><span class="status-dot dot-blue"></span><h2>В работе</h2><span class="column-count">0</span></div>
             <div class="task-list"></div>
             <button class="add-inline-task" type="button" data-status="in_progress">+ Добавить задачу</button>
           </article>
           <article class="board-column" data-status="done">
-            <div class="column-title"><span class="status-dot dot-green"></span><h2>Готово</h2><span class="column-count">2</span></div>
+            <div class="column-title"><span class="status-dot dot-green"></span><h2>Готово</h2><span class="column-count">0</span></div>
             <div class="task-list"></div>
             <button class="add-inline-task" type="button" data-status="done">+ Добавить задачу</button>
           </article>
@@ -163,13 +172,14 @@
           <div><p class="eyebrow">НОВАЯ ЗАДАЧА</p><h2 id="task-modal-title">Добавить задачу</h2></div>
           <button class="close-modal" type="button" aria-label="Закрыть">×</button>
         </div>
-        <label>Название задачи<input id="task-title-input" name="title" required placeholder="Например, подготовить макет страницы" /></label>
+        <label>Название задачи<input id="task-title-input" name="title" required maxlength="200" placeholder="Например, подготовить макет страницы" /></label>
         <label>Описание<textarea name="description" placeholder="Кратко опишите, что нужно сделать"></textarea></label>
         <div class="form-grid">
           <label>Исполнитель<select name="assignee"><option value="">Без исполнителя</option></select></label>
           <label>Статус<select name="status"><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="done">Готово</option></select></label>
         </div>
         <label>Срок<input name="dueDate" type="date" /></label>
+        <p class="form-error hidden" role="alert" aria-live="polite"></p>
         <div class="modal-actions"><button class="button button-secondary close-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div>
       </form>
     </div>
@@ -183,6 +193,7 @@
         <p class="form-note">Создатель автоматически станет владельцем проекта.</p>
         <label>Название проекта<input name="name" required maxlength="200" placeholder="Например, Практическая работа 2" /></label>
         <label>Описание<textarea name="description" placeholder="Кратко опишите цель проекта"></textarea></label>
+        <p class="form-error hidden" role="alert" aria-live="polite"></p>
         <div class="modal-actions"><button class="button button-primary" type="submit">Создать проект</button></div>
       </form>
     </div>
@@ -205,16 +216,18 @@
     <div class="modal-backdrop hidden" id="member-modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
       <form class="task-modal" id="member-form">
         <div class="modal-header">
-          <div><p class="eyebrow">УЧАСТНИКИ</p><h2 id="member-modal-title">Добавить участника</h2></div>
+          <div><p class="eyebrow">УЧАСТНИКИ</p><h2 id="member-modal-title">Участники проекта</h2></div>
           <button class="close-member-modal" type="button" aria-label="Закрыть">×</button>
         </div>
         <p class="form-note">Участник должен сначала зарегистрироваться в приложении.</p>
+        <div id="member-list"></div>
         <label>Имя пользователя<input name="username" required placeholder="Например, nikita" /></label>
+        <p class="form-error hidden" role="alert" aria-live="polite"></p>
         <div class="modal-actions"><button class="button button-secondary close-member-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Добавить</button></div>
       </form>
     </div>
 
-    <div class="auth-gate hidden" id="auth-gate">
+    <div class="auth-gate" id="auth-gate">
       <div class="auth-card">
         <a class="brand" href="/" aria-label="Командник"><span class="brand-mark">К</span><span>Командник</span></a>
         <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-mode="login">Вход</button><button class="auth-tab" type="button" data-auth-mode="register">Регистрация</button></div>
@@ -224,13 +237,19 @@
           <label>Имя пользователя<input name="username" autocomplete="username" required placeholder="Введите имя" /></label>
           <label class="email-field hidden">Email<input name="email" type="email" autocomplete="email" placeholder="name@example.com" /></label>
           <label>Пароль<input name="password" type="password" autocomplete="current-password" required placeholder="Введите пароль" /></label>
-          <p class="form-error hidden" id="auth-error"></p>
+          <p class="form-error hidden" id="auth-error" role="alert" aria-live="polite"></p>
           <button class="button button-primary auth-submit" type="submit">Войти</button>
         </form>
       </div>
     </div>
 
+    <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-message" style="z-index: 15">
+      <section class="task-modal"><h2 id="confirm-message">Подтверждение</h2>
+        <div class="modal-actions"><button class="button button-secondary" type="button" id="confirm-cancel">Отменить удаление</button><button class="button button-danger" type="button" id="confirm-ok">Подтвердить удаление</button></div>
+      </section>
+    </div>
     <div class="toast hidden" role="status" aria-live="polite" id="toast"></div>
+    <script src="{% static 'js/integration.js' %}"></script>
     <script src="{% static 'js/app.js' %}"></script>
   </body>
 </html>

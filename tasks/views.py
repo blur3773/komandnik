@@ -15,6 +15,7 @@ from common.api import (
 from projects.views import get_accessible_project
 
 from .models import Task
+from .stats import invalidate_stats, project_stats
 
 
 def serialize_task(task):
@@ -37,8 +38,10 @@ def serialize_task(task):
 
 
 def parse_due_date(value):
-    if value in {None, ""}:
+    if value is None or value == "":
         return None, None
+    if not isinstance(value, str):
+        return None, "Используйте строку YYYY-MM-DD."
     try:
         return date.fromisoformat(str(value)), None
     except ValueError:
@@ -71,8 +74,10 @@ def apply_task_fields(task, payload, *, partial):
             task.due_date = due_date
     if "assignee_id" in payload:
         assignee_id = payload["assignee_id"]
-        if assignee_id in {None, ""}:
+        if assignee_id is None or assignee_id == "":
             task.assignee = None
+        elif type(assignee_id) is not int or assignee_id <= 0:
+            fields["assignee_id"] = ["Ожидается положительный целочисленный идентификатор."]
         else:
             membership = task.project.memberships.select_related("user").filter(
                 user_id=assignee_id
@@ -156,6 +161,7 @@ def task_collection(request, project_id):
                 fields=validation_fields(exc),
             )
         task.save()
+        invalidate_stats(project.id)
         return success(serialize_task(task), status=201)
 
     return method_not_allowed(["GET", "POST"])
@@ -189,9 +195,11 @@ def task_item(request, task_id):
                 fields=validation_fields(exc),
             )
         task.save()
+        invalidate_stats(task.project_id)
         return success(serialize_task(task))
 
     if request.method == "DELETE":
+        invalidate_stats(task.project_id)
         task.delete()
         return success(None)
 
@@ -222,4 +230,14 @@ def task_status(request, task_id):
         )
     task.status = status_value
     task.save(update_fields=["status", "updated_at"])
+    invalidate_stats(task.project_id)
     return success(serialize_task(task))
+
+
+@api_login_required
+def task_stats(request, project_id):
+    if request.method != "GET":
+        return method_not_allowed(["GET"])
+    if get_accessible_project(request.user, project_id) is None:
+        return error("not_found", "Проект не найден.", status=404)
+    return success(project_stats(project_id))

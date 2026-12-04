@@ -26,6 +26,8 @@ def register(request):
     username = str(payload.get("username", "")).strip()
     email = str(payload.get("email", "")).strip()
     password = payload.get("password", "")
+    if not isinstance(password, str):
+        return error("validation_error", "Пароль должен быть строкой.", fields={"password": ["Ожидается строка."]})
     fields = {}
     if not username:
         fields["username"] = ["Обязательное поле."]
@@ -79,6 +81,8 @@ def login_view(request):
 
     username = str(payload.get("username", "")).strip()
     password = payload.get("password", "")
+    if not isinstance(password, str):
+        return error("invalid_credentials", "Неверное имя пользователя или пароль.", status=401)
     user = authenticate(request, username=username, password=password)
     if user is None:
         return error("invalid_credentials", "Неверное имя пользователя или пароль.", status=401)
