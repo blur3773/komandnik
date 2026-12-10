@@ -149,6 +149,59 @@ function appHarness(fetchImpl) {
   return { run: code => vm.runInContext(code, context), node, context };
 }
 
+test('editor can create and edit in board and list but cannot delete or manage roles', () => {
+  const app = appHarness(async () => response([]));
+  app.run('currentUser={id:2}; currentProject={id:1,current_user_role:"editor"}; projectState="ready"; tasks=[{id:7,title:"Task",description:"",status:"todo",assignee:{id:3,username:"member"}}]; members=[{user:{id:3,username:"member"},role:"member"}];');
+  app.run('updateProjectHeader(); renderList(); renderMemberControls(); openTaskModal();');
+  assert.equal(app.node('#open-task-modal').disabled, false);
+  assert.equal(app.node('#sidebar-user-role').textContent, 'Редактор проекта');
+  const card = app.run('taskCard(tasks[0])');
+  assert.match(card, /data-edit-task="7"/);
+  assert.match(card, /task-move/);
+  assert.doesNotMatch(card, /data-delete-task/);
+  assert.match(app.node('#task-table').innerHTML, /data-edit-task/);
+  assert.doesNotMatch(app.node('#task-table').innerHTML, /data-delete-task/);
+  assert.doesNotMatch(app.node('#member-list').innerHTML, /data-change-role|data-remove-member/);
+});
+
+test('owner can promote or demote members while member cannot edit others tasks', () => {
+  const app = appHarness(async () => response([]));
+  app.run('currentUser={id:1}; currentProject={id:1,current_user_role:"owner"}; members=[{user:{id:1,username:"owner"},role:"owner"},{user:{id:2,username:"editor"},role:"editor"},{user:{id:3,username:"member"},role:"member"}]; renderMemberControls();');
+  const html = app.node('#member-list').innerHTML;
+  assert.match(html, /data-change-role="2" data-role="member"/);
+  assert.match(html, /data-change-role="3" data-role="editor"/);
+  assert.doesNotMatch(html, /data-change-role="1"/);
+  app.run('currentProject.current_user_role="member"; projectState="ready"; updateProjectHeader();');
+  assert.equal(app.node('#open-task-modal').disabled, false);
+  const card = app.run('taskCard({id:9,title:"Task",status:"todo",assignee:{id:3,username:"other"}})');
+  assert.doesNotMatch(card, /data-edit-task|data-delete-task|task-move/);
+});
+
+test('member can manage own tasks and can only assign themselves', () => {
+  const app = appHarness(async () => response([]));
+  app.run('currentUser={id:2}; currentProject={id:1,current_user_role:"member"}; projectState="ready"; members=[{user:{id:2,username:"me"},role:"member"},{user:{id:3,username:"other"},role:"member"}]; renderMemberControls(); updateProjectHeader(); openTaskModal();');
+  assert.equal(app.node('#open-task-modal').disabled, false);
+  assert.match(app.node('#task-form:assignee').innerHTML, /value="2"/);
+  assert.doesNotMatch(app.node('#task-form:assignee').innerHTML, /value="3"|Без исполнителя/);
+  assert.equal(app.node('#task-form:assignee').value, 2);
+  const card = app.run('taskCard({id:9,title:"Mine",status:"todo",assignee:{id:2,username:"me"}})');
+  assert.match(card, /data-edit-task="9"/);
+  assert.match(card, /data-delete-task="9"/);
+  assert.match(card, /task-move/);
+});
+
+test('topbar logout ends server session and clears private state and open mobile menu', async () => {
+  const requests = [];
+  const app = appHarness(async (url, options) => { requests.push([url,options.method]); return response(null); });
+  app.run('currentUser={id:1}; currentProject={id:1,current_user_role:"member"}; projects=[currentProject]; tasks=[{id:7}]; document.querySelector(".sidebar").classList.add("open");');
+  await app.node('#topbar-logout-button').listeners.click();
+  assert.deepEqual(requests, [['/api/auth/logout/','POST']]);
+  assert.equal(app.run('currentUser'), null);
+  assert.equal(app.run('tasks.length'), 0);
+  assert.equal(app.node('.sidebar').classList.contains('open'), false);
+  assert.equal(app.node('.app-shell').inert, true);
+});
+
 test('real controller commits only the latest project as a complete snapshot', async () => {
   const requests = [];
   const app = appHarness((url, options) => { const d = deferred(); requests.push({ url, options, ...d }); return d.promise; });

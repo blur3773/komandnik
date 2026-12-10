@@ -71,13 +71,13 @@ class TaskApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("assignee_id", response.json()["error"]["fields"])
 
-    def test_member_cannot_create_task(self):
+    def test_member_cannot_create_task_for_another_person(self):
         self.client.force_login(self.member)
 
         response = self.request_json(
             "post",
             f"/api/projects/{self.project.id}/tasks/",
-            {"title": "Нельзя создать"},
+            {"title": "Нельзя создать", "assignee_id": self.owner.pk},
         )
 
         self.assertEqual(response.status_code, 403)

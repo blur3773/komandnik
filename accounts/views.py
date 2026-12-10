@@ -1,9 +1,11 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.middleware.csrf import get_token
 
 from common.api import api_login_required, error, method_not_allowed, parse_json, success
+from .usernames import normalize_username
 
 
 def serialize_user(user):
@@ -23,7 +25,7 @@ def register(request):
     if parse_error:
         return parse_error
 
-    username = str(payload.get("username", "")).strip()
+    username = normalize_username(str(payload.get("username", "")))
     email = str(payload.get("email", "")).strip()
     password = payload.get("password", "")
     if not isinstance(password, str):
@@ -41,7 +43,7 @@ def register(request):
         return error(
             "validation_error",
             "Исправьте ошибки в полях.",
-            fields={"username": ["Пользователь с таким именем уже существует."]},
+            fields={"username": ["Пользователь с таким логином уже существует."]},
         )
 
     candidate = User(username=username, email=email)
@@ -67,7 +69,14 @@ def register(request):
             fields={"password": list(exc.messages)},
         )
 
-    user = User.objects.create_user(username=username, email=email, password=password)
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(username=username, email=email, password=password)
+    except IntegrityError:
+        if User.objects.filter(username=username).exists():
+            return error("validation_error", "Исправьте ошибки в полях.",
+                         fields={"username": ["Пользователь с таким логином уже существует."]})
+        raise
     login(request, user)
     return success(serialize_user(user), status=201)
 
@@ -79,7 +88,7 @@ def login_view(request):
     if parse_error:
         return parse_error
 
-    username = str(payload.get("username", "")).strip()
+    username = normalize_username(str(payload.get("username", "")))
     password = payload.get("password", "")
     if not isinstance(password, str):
         return error("invalid_credentials", "Неверное имя пользователя или пароль.", status=401)

@@ -30,6 +30,6 @@ class Command(BaseCommand):
         for p in range(10):
             project = create_project(owner=users[0], name=f'Учебный проект {p + 1}', description='Демонстрация и нагрузочная проверка')
             Membership.objects.bulk_create([Membership(project=project, user=user) for user in users[1:]])
-            Task.objects.bulk_create([Task(project=project, title=f'Задача {i + 1}', description='Тестовый пример', assignee=users[i % 20],
+            Task.objects.bulk_create([Task(project=project, title=f'Задача {i + 1}', title_key=Task.normalize_title(f'Задача {i + 1}'), description='Тестовый пример', assignee=users[i % 20],
                 status=['todo', 'in_progress', 'done'][i % 3], due_date=timezone.localdate() + timedelta(days=i % 7 - 3)) for i in range(50)])
         self.stdout.write(self.style.SUCCESS('Created 20 users, 10 projects, 500 tasks.'))

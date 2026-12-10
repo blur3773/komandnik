@@ -1,16 +1,21 @@
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery
 
 from common.api import api_login_required, error, method_not_allowed, parse_json, success
 
 from .models import Membership, Project
 from .services import create_project
+from .permissions import project_role
+from accounts.usernames import normalize_username
 
 
 def accessible_projects(user):
     return (
         Project.objects.filter(Q(owner=user) | Q(memberships__user=user))
         .select_related("owner")
+        .annotate(member_role=Subquery(
+            Membership.objects.filter(project_id=OuterRef("pk"), user=user).values("role")[:1]
+        ))
         .distinct()
     )
 
@@ -36,7 +41,7 @@ def serialize_project(project):
 
 def serialize_project_for(project, user):
     data = serialize_project(project)
-    data["current_user_role"] = "owner" if project.owner_id == user.id else "member"
+    data["current_user_role"] = project_role(project, user)
     return data
 
 
@@ -142,7 +147,11 @@ def member_collection(request, project_id):
         payload, parse_error = parse_json(request)
         if parse_error:
             return parse_error
-        username = str(payload.get("username", "")).strip()
+        username = normalize_username(str(payload.get("username", "")))
+        role = payload.get("role", Membership.Role.MEMBER)
+        if role not in (Membership.Role.MEMBER, Membership.Role.EDITOR):
+            return error("validation_error", "Выберите роль участника или редактора.",
+                         fields={"role": ["Допустимые роли: member, editor."]})
         if not username:
             return error(
                 "validation_error",
@@ -160,7 +169,7 @@ def member_collection(request, project_id):
         membership, created = Membership.objects.get_or_create(
             project=project,
             user=user,
-            defaults={"role": Membership.Role.MEMBER},
+            defaults={"role": role},
         )
         if not created:
             return error("member_exists", "Пользователь уже состоит в проекте.", status=409)
@@ -172,18 +181,30 @@ def member_collection(request, project_id):
 
 @api_login_required
 def member_item(request, project_id, user_id):
-    if request.method != "DELETE":
-        return method_not_allowed(["DELETE"])
+    if request.method not in {"PATCH", "DELETE"}:
+        return method_not_allowed(["PATCH", "DELETE"])
     project = get_accessible_project(request.user, project_id)
     if project is None:
         return error("not_found", "Проект не найден.", status=404)
     if project.owner_id != request.user.id:
         return error("permission_denied", "Недостаточно прав.", status=403)
     if user_id == project.owner_id:
-        return error("owner_cannot_be_removed", "Нельзя удалить владельца проекта.", status=409)
+        code = "owner_cannot_be_removed" if request.method == "DELETE" else "owner_cannot_be_changed"
+        return error(code, "Нельзя изменить роль или удалить владельца проекта.", status=409)
     membership = project.memberships.filter(user_id=user_id).first()
     if membership is None:
         return error("not_found", "Участник не найден.", status=404)
+    if request.method == "PATCH":
+        payload, parse_error = parse_json(request)
+        if parse_error:
+            return parse_error
+        role = payload.get("role")
+        if role not in (Membership.Role.MEMBER, Membership.Role.EDITOR):
+            return error("validation_error", "Выберите роль участника или редактора.",
+                         fields={"role": ["Допустимые роли: member, editor."]})
+        membership.role = role
+        membership.save(update_fields=["role"])
+        return success(serialize_membership(membership))
     project.tasks.filter(assignee_id=user_id).update(assignee=None)
     membership.delete()
     return success(None)

@@ -18,7 +18,9 @@
 .filters, .heading-actions { flex-wrap: wrap; }
 .toolbar { flex-wrap: wrap; }
 .button-danger { background: #fff1f1; color: #a82d39; border-color: #e9bfc4; }
-.member-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 12px; }
+.member-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 12px; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.logout-action { white-space: nowrap; }
 .task-actions { display: flex; gap: 8px; margin-top: 10px; }
 .task-actions button, .list-task button { border: 1px solid #dfe4ed; border-radius: 5px; background: white; padding: 5px 8px; font-size: 11px; }
 .list-task { flex-wrap: wrap; }

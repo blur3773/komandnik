@@ -72,9 +72,9 @@
           <button class="mobile-menu" type="button" aria-label="Открыть навигацию">☰</button>
           <div class="breadcrumbs"><span>Мои проекты</span><span>/</span><strong>Практическая работа 2</strong></div>
           <div class="top-actions">
-            <button class="icon-button" type="button" aria-label="Уведомления">
+            <button class="button button-secondary logout-action" type="button" id="topbar-logout-button" aria-label="Выйти из аккаунта">Выйти</button>
+            <button class="icon-button" type="button" aria-label="Уведомления" title="Уведомления пока не подключены">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-              <span class="notification-dot"></span>
             </button>
             <button class="avatar avatar-violet" type="button" id="topbar-user-avatar" aria-label="Профиль">?</button>
           </div>
@@ -172,7 +172,7 @@
           <div><p class="eyebrow">НОВАЯ ЗАДАЧА</p><h2 id="task-modal-title">Добавить задачу</h2></div>
           <button class="close-modal" type="button" aria-label="Закрыть">×</button>
         </div>
-        <label>Название задачи<input id="task-title-input" name="title" required maxlength="200" placeholder="Например, подготовить макет страницы" /></label>
+        <label>Название задачи<input id="task-title-input" name="title" required maxlength="200" placeholder="Уникальное название в этом проекте" /></label>
         <label>Описание<textarea name="description" placeholder="Кратко опишите, что нужно сделать"></textarea></label>
         <div class="form-grid">
           <label>Исполнитель<select name="assignee"><option value="">Без исполнителя</option></select></label>
@@ -222,6 +222,8 @@
         <p class="form-note">Участник должен сначала зарегистрироваться в приложении.</p>
         <div id="member-list"></div>
         <label>Имя пользователя<input name="username" required placeholder="Например, nikita" /></label>
+        <label>Роль<select name="role"><option value="member">Участник</option><option value="editor">Редактор</option></select></label>
+        <p class="form-note">Редактор может создавать и редактировать любые задачи проекта. Роли назначает только владелец.</p>
         <p class="form-error hidden" role="alert" aria-live="polite"></p>
         <div class="modal-actions"><button class="button button-secondary close-member-modal" type="button">Отмена</button><button class="button button-primary" type="submit">Добавить</button></div>
       </form>

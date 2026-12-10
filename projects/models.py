@@ -24,6 +24,7 @@ class Project(models.Model):
 class Membership(models.Model):
     class Role(models.TextChoices):
         OWNER = "owner", "Владелец"
+        EDITOR = "editor", "Редактор"
         MEMBER = "member", "Участник"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="memberships")

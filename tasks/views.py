@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -13,9 +14,25 @@ from common.api import (
     validation_fields,
 )
 from projects.views import get_accessible_project
+from projects.permissions import can_delete_task, can_edit_task, can_edit_tasks
 
 from .models import Task
 from .stats import invalidate_stats, project_stats
+
+
+def save_task(task):
+    try:
+        with transaction.atomic():
+            task.full_clean()
+            task.save()
+    except IntegrityError:
+        # A concurrent request can claim the title after full_clean has passed.
+        duplicate = Task.objects.filter(project_id=task.project_id, title_key=task.title_key)
+        if task.pk:
+            duplicate = duplicate.exclude(pk=task.pk)
+        if duplicate.exists():
+            raise ValidationError({"title": Task.DUPLICATE_TITLE_MESSAGE})
+        raise
 
 
 def serialize_task(task):
@@ -89,14 +106,27 @@ def apply_task_fields(task, payload, *, partial):
     return fields
 
 
+def prepare_member_payload(project, user, payload):
+    if can_edit_tasks(project, user):
+        return payload, None
+    # A member cannot create on behalf of someone else or reassign their task.
+    assignee_id = payload.get("assignee_id", user.id)
+    if type(assignee_id) is not int or assignee_id != user.id:
+        return None, error("permission_denied", "Участник может назначать задачи только себе.",
+                           status=403, fields={"assignee_id": ["Исполнителем должны быть вы."]})
+    return {**payload, "assignee_id": user.id}, None
+
+
 def get_accessible_task(user, task_id):
     task = Task.objects.select_related("project", "assignee", "project__owner").filter(
         id=task_id
     ).first()
     if task is None:
         return None
-    if get_accessible_project(user, task.project_id) is None:
+    project = get_accessible_project(user, task.project_id)
+    if project is None:
         return None
+    task.project = project
     return task
 
 
@@ -143,24 +173,24 @@ def task_collection(request, project_id):
         return success([serialize_task(task) for task in tasks])
 
     if request.method == "POST":
-        if project.owner_id != request.user.id:
-            return error("permission_denied", "Недостаточно прав.", status=403)
         payload, parse_error = parse_json(request)
         if parse_error:
             return parse_error
+        payload, permission_error = prepare_member_payload(project, request.user, payload)
+        if permission_error:
+            return permission_error
         task = Task(project=project)
         fields = apply_task_fields(task, payload, partial=False)
         if fields:
             return error("validation_error", "Исправьте ошибки в полях.", fields=fields)
         try:
-            task.full_clean()
+            save_task(task)
         except ValidationError as exc:
             return error(
                 "validation_error",
                 "Исправьте ошибки в полях.",
                 fields=validation_fields(exc),
             )
-        task.save()
         invalidate_stats(project.id)
         return success(serialize_task(task), status=201)
 
@@ -176,25 +206,29 @@ def task_item(request, task_id):
     if request.method == "GET":
         return success(serialize_task(task))
 
-    if request.method in {"PATCH", "DELETE"} and task.project.owner_id != request.user.id:
+    if request.method == "PATCH" and not can_edit_task(task, request.user):
+        return error("permission_denied", "Недостаточно прав.", status=403)
+    if request.method == "DELETE" and not can_delete_task(task, request.user):
         return error("permission_denied", "Недостаточно прав.", status=403)
 
     if request.method == "PATCH":
         payload, parse_error = parse_json(request)
         if parse_error:
             return parse_error
+        payload, permission_error = prepare_member_payload(task.project, request.user, payload)
+        if permission_error:
+            return permission_error
         fields = apply_task_fields(task, payload, partial=True)
         if fields:
             return error("validation_error", "Исправьте ошибки в полях.", fields=fields)
         try:
-            task.full_clean()
+            save_task(task)
         except ValidationError as exc:
             return error(
                 "validation_error",
                 "Исправьте ошибки в полях.",
                 fields=validation_fields(exc),
             )
-        task.save()
         invalidate_stats(task.project_id)
         return success(serialize_task(task))
 
@@ -213,9 +247,8 @@ def task_status(request, task_id):
     task = get_accessible_task(request.user, task_id)
     if task is None:
         return error("not_found", "Задача не найдена.", status=404)
-    is_owner = task.project.owner_id == request.user.id
     is_assignee = task.assignee_id == request.user.id
-    if not (is_owner or is_assignee):
+    if not (can_edit_tasks(task.project, request.user) or is_assignee):
         return error("permission_denied", "Недостаточно прав.", status=403)
 
     payload, parse_error = parse_json(request)
